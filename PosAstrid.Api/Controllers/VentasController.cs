@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using PosAstrid.Api.DTOs;
-using PosAstrid.Domain.Abstractions;
-using PosAstrid.Domain.Entities;
 using PosAstrid.Domain.Repositories;
+using PosAstrid.Infrastructure.Services;
 
 namespace PosAstrid.Api.Controllers;
 
@@ -11,95 +9,85 @@ namespace PosAstrid.Api.Controllers;
 [Route("api/[controller]")]
 public class VentasController : ControllerBase
 {
+    private readonly RegistrarVentaService _registrarVenta;
     private readonly IVentaRepository _ventas;
-    private readonly IUnitOfWork _unitOfWork;
 
-    public VentasController(IVentaRepository ventas, IUnitOfWork unitOfWork)
+    public VentasController(RegistrarVentaService registrarVenta, IVentaRepository ventas)
     {
+        _registrarVenta = registrarVenta;
         _ventas = ventas;
-        _unitOfWork = unitOfWork;
     }
 
     [HttpPost]
     public async Task<IActionResult> Registrar(RegistrarVentaRequest request, CancellationToken ct)
     {
-        try
-        {
-            if (request.Items is null || request.Items.Count == 0)
-                return BadRequest(new { success = false, mensaje = "La venta no tiene items." });
+        var items = (request.Items ?? [])
+            .Select(i => new VentaItemInput(i.ProductoId, i.Producto, i.Cantidad, i.Precio))
+            .ToList();
 
-            var venta = VentaCabecera.Crear(request.UsuarioId, request.MetodoPago, request.ClienteId);
+        var input = new RegistrarVentaInput(
+            request.UsuarioId,
+            request.MetodoPago,
+            request.ClienteId,
+            items
+        );
 
-            foreach (var item in request.Items)
-                venta.AgregarDetalle(item.ProductoId, item.Producto, item.Cantidad, item.Precio);
+        var resultado = await _registrarVenta.EjecutarAsync(input, ct);
 
-            await _ventas.AddAsync(venta, ct);
-            await _unitOfWork.SaveChangesAsync(ct);   // EF asigna el Id
+        if (!resultado.Exito)
+            return StatusCode(resultado.StatusCode, new { success = false, mensaje = resultado.Mensaje });
 
-            venta.MarcarRegistrada();                 // evento con Id y total reales
-            await _unitOfWork.SaveChangesAsync(ct);   // publica el evento al handler
-
-            return Ok(new { success = true, turno = venta.Id, total = venta.MontoTotal });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { success = false, mensaje = ex.Message });
-        }
-        catch (DbUpdateException)
-        {
-            return BadRequest(new { success = false, mensaje = "No se pudo guardar. Verifica que el usuario, cliente o producto existan." });
-        }
+        return Ok(new { success = true, turno = resultado.Turno, total = resultado.Total });
     }
 
-[HttpGet]
-public async Task<IActionResult> ObtenerTodas(CancellationToken ct)
-{
-    var ventas = await _ventas.GetAllAsync(ct);
-
-    var resultado = ventas.Select(v => new
+    [HttpGet]
+    public async Task<IActionResult> ObtenerTodas(CancellationToken ct)
     {
-        v.Id,
-        v.UsuarioId,
-        v.ClienteId,
-        v.MetodoPago,
-        v.MontoTotal,
-        Items = v.Detalles.Select(d => new
+        var ventas = await _ventas.GetAllAsync(ct);
+
+        var resultado = ventas.Select(v => new
         {
-            d.Id,
-            d.ProductoId,
-            d.Producto,
-            d.Cantidad,
-            d.PrecioUnitario
-        })
-    });
+            v.Id,
+            v.UsuarioId,
+            v.ClienteId,
+            v.MetodoPago,
+            v.MontoTotal,
+            Items = v.Detalles.Select(d => new
+            {
+                d.Id,
+                d.ProductoId,
+                d.ProductoNombre,
+                d.Cantidad,
+                d.PrecioUnitario
+            })
+        });
 
-    return Ok(resultado);
-}
+        return Ok(resultado);
+    }
 
-[HttpGet("{id:int}")]
-public async Task<IActionResult> ObtenerPorId(int id, CancellationToken ct)
-{
-    var venta = await _ventas.GetByIdAsync(id, ct);
-
-    if (venta is null)
-        return NotFound(new { success = false, mensaje = $"No se encontró la venta con ID {id}." });
-
-    return Ok(new
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> ObtenerPorId(int id, CancellationToken ct)
     {
-        venta.Id,
-        venta.UsuarioId,
-        venta.ClienteId,
-        venta.MetodoPago,
-        venta.MontoTotal,
-        Items = venta.Detalles.Select(d => new
-        {
-            d.Id,
-            d.ProductoId,
-            d.Producto,
-            d.Cantidad,
-            d.PrecioUnitario
-        })
-    });
-}
+        var venta = await _ventas.GetByIdAsync(id, ct);
 
+        if (venta is null)
+            return NotFound(new { success = false, mensaje = $"No se encontró la venta con ID {id}." });
+
+        return Ok(new
+        {
+            venta.Id,
+            venta.UsuarioId,
+            venta.ClienteId,
+            venta.MetodoPago,
+            venta.MontoTotal,
+            Items = venta.Detalles.Select(d => new
+            {
+                d.Id,
+                d.ProductoId,
+                d.Producto,
+                d.Cantidad,
+                d.PrecioUnitario
+            })
+        });
+    }
 }

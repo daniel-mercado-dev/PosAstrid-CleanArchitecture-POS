@@ -4,6 +4,8 @@ using PosAstrid.Domain.Repositories;
 using PosAstrid.Infrastructure.Persistence;
 using PosAstrid.Infrastructure.Repositories;
 using PosAstrid.Infrastructure.Printing;
+using PosAstrid.Infrastructure.Services;
+
 
 
 
@@ -47,6 +49,8 @@ builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
     cfg.RegisterServicesFromAssembly(typeof(AppDbContext).Assembly);
 });
+
+builder.Services.AddScoped<RegistrarVentaService>();
 
 
 var app = builder.Build();
