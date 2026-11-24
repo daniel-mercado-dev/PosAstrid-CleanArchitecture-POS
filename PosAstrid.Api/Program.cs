@@ -9,7 +9,11 @@ using PosAstrid.Infrastructure.Services;
 
 
 
+
 var builder = WebApplication.CreateBuilder(args);
+
+var modoImpresion = builder.Configuration["ModoImpresion"] ?? "Asincrono";
+Console.WriteLine($"Modo impresión: {modoImpresion}");
 
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
@@ -27,9 +31,6 @@ builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IInventarioRepository, InventarioRepository>();
 
 builder.Services.AddScoped<IVentaRepository, VentaRepository>();
-
-
-var modoImpresion = builder.Configuration["ModoImpresion"] ?? "Asincrono";
 
 builder.Services.AddScoped<IImpresoraTermica, ImpresoraSimulada>();
 

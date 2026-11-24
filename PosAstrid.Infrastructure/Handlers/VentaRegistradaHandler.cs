@@ -1,30 +1,22 @@
-using MediatR;  
-using PosAstrid.Domain.Events;
-using System.Threading;
-using System.Threading.Tasks;
+using MediatR;
 using PosAstrid.Domain.Abstractions;
+using PosAstrid.Domain.Events;
 
 namespace PosAstrid.Application.Features.Ventas.EventHandlers
 {
-    // Este manejador se ejecuta automáticamente cuando se dispara VentaRegistradaDomainEvent
     public class VentaRegistradaHandler : INotificationHandler<VentaRegistradaDomainEvent>
     {
-    private readonly ITicketPrintQueue _cola;
+        private readonly ITicketPrintQueue _cola;
 
         public VentaRegistradaHandler(ITicketPrintQueue cola)
         {
             _cola = cola;
         }
-        
+
         public async Task Handle(VentaRegistradaDomainEvent notification, CancellationToken cancellationToken)
         {
-            // Aquí puedes hacer lo que necesites de forma limpia y desacoplada:
-            // 1. Enviar una alerta de auditoría
-            // 2. Imprimir el ticket en la térmica de forma asíncrona
-            // 3. Registrar métricas
-            
-            await Task.CompletedTask;
-            System.Console.WriteLine($"[EVENTO RECIBIDO] Se procesó la venta ID: {notification.VentaId} por un total de S/. {notification.MontoTotal}");
+            await _cola.EncolarAsync(new TicketPrintJob(notification.VentaId), cancellationToken);
+            Console.WriteLine($"[ENCOLADO] Venta {notification.VentaId} enviada a la cola de impresión.");
         }
     }
 }
