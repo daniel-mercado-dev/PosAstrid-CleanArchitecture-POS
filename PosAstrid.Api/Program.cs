@@ -10,6 +10,8 @@ using PosAstrid.Infrastructure.Services;
 
 
 
+
+
 var builder = WebApplication.CreateBuilder(args);
 
 var modoImpresion = builder.Configuration["ModoImpresion"] ?? "Asincrono";
@@ -64,5 +66,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseDefaultFiles();   // sirve index.html por carpeta
+app.UseStaticFiles();   
 app.MapControllers();  
 app.Run();

@@ -45,6 +45,14 @@ namespace PosAstrid.Infrastructure.Persistence.Configurations
                 .WithMany(u => u.Ventas)
                 .HasForeignKey(v => v.UsuarioId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Property(v => v.Subtotal)
+            .HasColumnType("numeric(12,2)")
+            .IsRequired();
+
+            builder.Property(v => v.Igv)
+            .HasColumnType("numeric(12,2)")
+            .IsRequired();
         }
     }
 }

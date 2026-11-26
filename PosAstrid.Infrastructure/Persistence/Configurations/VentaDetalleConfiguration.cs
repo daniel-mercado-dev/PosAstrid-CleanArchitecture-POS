@@ -18,7 +18,7 @@ namespace PosAstrid.Infrastructure.Persistence.Configurations
             builder.Property(d => d.ProductoId);
 
             builder.Property(d => d.ProductoNombre)
-                .HasMaxLength(150)
+                .HasMaxLength(200)
                 .IsRequired();
 
             builder.Property(d => d.Cantidad)

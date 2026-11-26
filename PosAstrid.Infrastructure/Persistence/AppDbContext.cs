@@ -28,6 +28,19 @@ namespace PosAstrid.Infrastructure.Persistence
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+             
+            modelBuilder.Entity<VentaCabecera>(e =>
+        {
+            e.Property(v => v.Subtotal).HasPrecision(18, 2);
+            e.Property(v => v.Igv).HasPrecision(18, 2);
+            e.Property(v => v.MontoTotal).HasPrecision(18, 2);
+            e.Property(v => v.MetodoPago).HasMaxLength(20);
+            e.HasMany(v => v.Detalles).WithOne(d => d.Cabecera).HasForeignKey(d => d.VentaCabeceraId);
+            e.Navigation(v => v.Detalles).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<VentaDetalle>(e =>
+            e.Property(d => d.PrecioUnitario).HasPrecision(18, 2));
         }
 
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

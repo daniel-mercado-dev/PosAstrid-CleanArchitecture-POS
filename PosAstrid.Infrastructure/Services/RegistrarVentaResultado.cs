@@ -48,7 +48,7 @@ public sealed class RegistrarVentaService
         await _ventas.AddAsync(venta, ct);
         await _unitOfWork.SaveChangesAsync(ct);   // EF asigna el Id
 
-        venta.MarcarRegistrada();                 // evento con Id y total reales
+        venta.Confirmar();                 // evento con Id y total reales
         await _unitOfWork.SaveChangesAsync(ct);   // publica el evento al handler
 
         return new RegistrarVentaResultado(true, 200, "Venta registrada.", venta.Id, venta.MontoTotal);

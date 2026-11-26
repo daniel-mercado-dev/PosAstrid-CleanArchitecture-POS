@@ -18,7 +18,9 @@ namespace PosAstrid.Domain.Entities
 
         public int UsuarioId { get; private set; }
         public Usuario? Usuario { get; private set; }
-
+        public decimal Subtotal { get; private set; }
+        public decimal Igv { get; private set; }
+        public const decimal TasaIgv = 0.18m;
         // 2. Constructor para inicializar la venta de forma obligatoria
         private VentaCabecera(int usuarioId, string metodoPago, int? clienteId = null)
         {
@@ -27,15 +29,9 @@ namespace PosAstrid.Domain.Entities
             ClienteId = clienteId;
             Fecha = DateTime.UtcNow;
         }
-
         // 3. Constructor protegido requerido por Entity Framework Core
         private VentaCabecera() { }
-
-        public void MarcarRegistrada()
-        {
-            RaiseDomainEvent(new VentaRegistradaDomainEvent(Id, MontoTotal, UsuarioId));
-        }
-
+            private static readonly string[] MetodosValidos = { "Efectivo", "Yape", "Plin", "Tarjeta" };
        public static VentaCabecera Crear(int usuarioId, string metodoPago, int? clienteId = null)
 {
     if (usuarioId <= 0)
@@ -43,10 +39,12 @@ namespace PosAstrid.Domain.Entities
 
     if (string.IsNullOrWhiteSpace(metodoPago))
         throw new ArgumentException("El método de pago es obligatorio.");
+           
+    if (!MetodosValidos.Contains(metodoPago.Trim(), StringComparer.OrdinalIgnoreCase))
+        throw new ArgumentException("Método de pago no válido.");
 
     return new VentaCabecera(usuarioId, metodoPago, clienteId);
 }
-
 public void Confirmar()
 {
     if (_detalles.Count == 0)
@@ -69,14 +67,14 @@ public void Confirmar()
 
     var detalle = new VentaDetalle(productoId, productoNombre.Trim(), cantidad, precioUnitario);
     _detalles.Add(detalle);
-
     CalcularMontoTotal();
-}
-
-        // 5. Lógica interna para calcular el total
-        private void CalcularMontoTotal()
+    
+}       private void CalcularMontoTotal()
         {
-            MontoTotal = _detalles.Sum(d => d.Cantidad * d.PrecioUnitario);
+              Subtotal = _detalles.Sum(d => d.Cantidad * d.PrecioUnitario);
+            Igv = Math.Round(Subtotal * TasaIgv, 2);
+            MontoTotal = Subtotal + Igv;
         }
+        
     }
 }

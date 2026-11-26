@@ -225,12 +225,21 @@ namespace PosAstrid.Infrastructure.Migrations
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal>("Igv")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<string>("MetodoPago")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<decimal>("MontoTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
                         .HasColumnType("numeric(12,2)");
 
                     b.Property<int>("UsuarioId")
@@ -257,6 +266,7 @@ namespace PosAstrid.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<decimal>("PrecioUnitario")
+                        .HasPrecision(18, 2)
                         .HasColumnType("numeric(12,2)");
 
                     b.Property<int?>("ProductoId")
@@ -264,8 +274,8 @@ namespace PosAstrid.Infrastructure.Migrations
 
                     b.Property<string>("ProductoNombre")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("VentaCabeceraId")
                         .HasColumnType("integer");
