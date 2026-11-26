@@ -31,8 +31,6 @@ namespace PosAstrid.Domain.Entities
             PrecioUnitario = precioUnitario;
         }
 
-        
-
         // Constructor protegido requerido por Entity Framework Core para poder reconstruir el objeto desde la BD
         private VentaDetalle() { }
     }

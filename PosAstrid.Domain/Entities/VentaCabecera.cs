@@ -2,7 +2,7 @@ using PosAstrid.Domain.Abstractions;
 using PosAstrid.Domain.Events;
 namespace PosAstrid.Domain.Entities
 {
-    public sealed class VentaCabecera : Entity
+    public sealed class VentaCabecera : Entity 
 
     {
         public DateTime Fecha { get; private set; } = DateTime.UtcNow;

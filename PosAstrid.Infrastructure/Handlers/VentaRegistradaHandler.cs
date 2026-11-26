@@ -12,7 +12,6 @@ namespace PosAstrid.Application.Features.Ventas.EventHandlers
         {
             _cola = cola;
         }
-
         public async Task Handle(VentaRegistradaDomainEvent notification, CancellationToken cancellationToken)
         {
             await _cola.EncolarAsync(new TicketPrintJob(notification.VentaId), cancellationToken);
