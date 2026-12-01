@@ -1,196 +1,62 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>POS · Caja principal</title>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
-<style>
-:root{--bg:#EEF1F6;--s:#fff;--s2:#F5F7FB;--ink:#0F172A;--mut:#5B6577;--line:#D9DFEA;--brand:#2445E8;--brandbg:#E6EBFF;--ok:#15803D;--okbg:#DCFCE7;--bad:#B91C1C;--badbg:#FEE2E2}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1020;--s:#151B2E;--s2:#1D2540;--ink:#F1F5F9;--mut:#9AA6BD;--line:#2B3556;--brand:#7C95FF;--brandbg:#1E2A5E;--ok:#22C55E;--okbg:#0F3320;--bad:#F87171;--badbg:#3B1518}}
-:root[data-theme="dark"]{--bg:#0B1020;--s:#151B2E;--s2:#1D2540;--ink:#F1F5F9;--mut:#9AA6BD;--line:#2B3556;--brand:#7C95FF;--brandbg:#1E2A5E;--ok:#22C55E;--okbg:#0F3320;--bad:#F87171;--badbg:#3B1518}
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
-.bgs{background:var(--s)}.bgs2{background:var(--s2)}.mut{color:var(--mut)}.bd{border:1px solid var(--line)}.bdb{border-bottom:1px solid var(--line)}.bdl{border-left:1px solid var(--line)}
-button{touch-action:manipulation;transition:transform .08s}button:active{transform:scale(.97)}
-.brand{background:var(--brand);color:#fff}
-.sel{background:var(--brandbg);border:2px solid var(--brand);color:var(--brand)}
-.nosel{background:var(--s);border:2px solid var(--line)}
-.scroll{overflow:auto;scrollbar-width:thin}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POS · Caja principal</title>
+  <link rel="stylesheet" href="./pos.css">
 </head>
 <body>
-<div id="root" style="height:100%"></div>
-<script>
-const { useState, useMemo } = React;
-const html = htm.bind(React.createElement);
-const fmt = n => 'S/ ' + n.toFixed(2);
-
-const CATS = ['Todos','Bebidas','Platos de Fondo','Postres','Extras'];
-const PRODUCTS = [
-  {id:1,n:'Chicha Morada 500ml',p:6,c:'Bebidas',e:'🥤'},
-  {id:2,n:'Inca Kola 500ml',p:5,c:'Bebidas',e:'🧃'},
-  {id:3,n:'Limonada Frozen',p:9,c:'Bebidas',e:'🍋'},
-  {id:4,n:'Lomo Saltado',p:28,c:'Platos de Fondo',e:'🥩'},
-  {id:5,n:'Ají de Gallina',p:24,c:'Platos de Fondo',e:'🍛'},
-  {id:6,n:'Ceviche Clásico',p:32,c:'Platos de Fondo',e:'🐟'},
-  {id:7,n:'Arroz con Pollo',p:22,c:'Platos de Fondo',e:'🍗'},
-  {id:8,n:'Suspiro Limeño',p:12,c:'Postres',e:'🍮'},
-  {id:9,n:'Mazamorra Morada',p:8,c:'Postres',e:'🍨'},
-  {id:10,n:'Porción de Papas',p:7,c:'Extras',e:'🍟'},
-  {id:11,n:'Ensalada Fresca',p:8,c:'Extras',e:'🥗'},
-  {id:12,n:'Ají Extra',p:2,c:'Extras',e:'🌶️'},
-];
-const PAYS = [{k:'Efectivo',i:'💵'},{k:'Yape',i:'📱'},{k:'Plin',i:'📲'},{k:'Tarjeta',i:'💳'}];
-
-function App(){
-  const [cat,setCat] = useState('Todos');
-  const [q,setQ] = useState('');
-  const [cart,setCart] = useState({4:2,1:2});
-  const [pay,setPay] = useState('Efectivo');
-  const [doc,setDoc] = useState('');
-  const [cli,setCli] = useState(null);
-  const [toast,setToast] = useState('');
-
-  const list = PRODUCTS.filter(p => (cat==='Todos'||p.c===cat) && p.n.toLowerCase().includes(q.toLowerCase()));
-  const items = useMemo(()=>Object.entries(cart).map(([id,qty])=>({...PRODUCTS.find(p=>p.id==id),qty})),[cart]);
-  const total = items.reduce((a,i)=>a+i.p*i.qty,0);
-  const sub = total/1.18, igv = total-sub;
-  const count = items.reduce((a,i)=>a+i.qty,0);
-
-  const add = id => setCart(c=>({...c,[id]:(c[id]||0)+1}));
-  const dec = id => setCart(c=>{const n={...c};if(n[id]>1)n[id]--;else delete n[id];return n;});
-  const del = id => setCart(c=>{const n={...c};delete n[id];return n;});
-  const buscar = () => {
-    if(doc.length===8) setCli({n:'María Quispe Rojas',t:'DNI '+doc});
-    else if(doc.length===11) setCli({n:'Comercial Andina S.A.C.',t:'RUC '+doc});
-    else setCli({err:'Ingrese 8 dígitos (DNI) u 11 (RUC)'});
-  };
-  const confirmar = () => {
-    if(!items.length) return;
-    setToast('Venta registrada · '+fmt(total)+' · '+pay);
-    setCart({});setCli(null);setDoc('');
-    setTimeout(()=>setToast(''),2600);
-  };
-
-  return html`
-  <div class="flex flex-col" style=${{height:'100%',minWidth:1280,minHeight:760}}>
-    <!-- HEADER -->
-    <header class="bgs bdb flex items-center gap-5 px-6" style=${{height:76}}>
-      <div class="flex items-center gap-3">
-        <div class="brand flex items-center justify-center rounded-xl text-2xl" style=${{width:46,height:46}}>🍽️</div>
-        <div>
-          <div class="text-xl font-extrabold leading-tight">Cevichería Don Pepe</div>
-          <div class="mut text-xs font-medium">Caja 01 · Sede Lima</div>
-        </div>
+  <div class="app">
+    <header class="hdr">
+      <div class="logo">🍽️</div>
+      <div>
+        <div class="negocio">Cevichería Don Pepe</div>
+        <div class="sub">Caja 01 · Sede Lima</div>
       </div>
-      <div class="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold" style=${{background:'var(--okbg)',color:'var(--ok)'}}>
-        <span class="rounded-full" style=${{width:10,height:10,background:'var(--ok)'}}></span>
-        Turno Abierto #04 - Cajero: Juan
+      <div class="turno"><span class="dot"></span>Turno Abierto #04 - Cajero: Juan</div>
+      <div class="buscar">
+        <label class="buscar-caja">
+          <span>🔍</span>
+          <input id="busqueda" placeholder="Buscar producto…">
+        </label>
       </div>
-      <div class="flex-1 flex justify-center">
-        <div class="bgs2 bd flex items-center gap-3 rounded-xl px-4 w-full" style=${{maxWidth:420,height:52}}>
-          <span class="text-lg">🔍</span>
-          <input value=${q} onChange=${e=>setQ(e.target.value)} placeholder="Buscar producto o escanear código…"
-            class="flex-1 bg-transparent outline-none text-base font-medium" style=${{color:'var(--ink)'}}/>
-          ${q && html`<button onClick=${()=>setQ('')} class="mut font-bold text-lg">✕</button>`}
-        </div>
-      </div>
-      <button class="bgs bd rounded-xl px-5 font-bold text-base flex items-center gap-2" style=${{height:52}}>
-        🧾 Historial / Reimprimir Ticket
-      </button>
+      <button class="btn-sec" id="btnHistorial" type="button">🧾 Historial / Reimprimir Ticket</button>
     </header>
 
-    <div class="flex flex-1" style=${{minHeight:0}}>
-      <!-- CATÁLOGO 70% -->
-      <main class="flex flex-col p-6 gap-5" style=${{width:'70%',minHeight:0}}>
-        <div class="flex gap-3">
-          ${CATS.map(c=>html`
-            <button key=${c} onClick=${()=>setCat(c)} class=${'rounded-xl px-6 font-bold text-base '+(cat===c?'brand':'nosel')} style=${{height:56}}>${c}</button>`)}
-        </div>
-        <div class="scroll flex-1" style=${{minHeight:0}}>
-          <div class="grid gap-4" style=${{gridTemplateColumns:'repeat(4,minmax(0,1fr))'}}>
-            ${list.map(p=>html`
-              <button key=${p.id} onClick=${()=>add(p.id)} class="bgs bd rounded-2xl p-4 text-left flex flex-col justify-between relative" style=${{height:170,boxShadow:'0 1px 2px rgba(15,23,42,.06)'}}>
-                ${cart[p.id] && html`<span class="brand absolute rounded-full text-sm font-extrabold flex items-center justify-center" style=${{top:10,right:10,minWidth:30,height:30,padding:'0 8px'}}>${cart[p.id]}</span>`}
-                <div class="bgs2 rounded-xl flex items-center justify-center text-4xl" style=${{width:60,height:60}}>${p.e}</div>
-                <div>
-                  <div class="font-bold text-base leading-snug">${p.n}</div>
-                  <div class="text-xl font-extrabold mt-1" style=${{color:'var(--brand)'}}>${fmt(p.p)}</div>
-                </div>
-              </button>`)}
-          </div>
-          ${!list.length && html`<div class="mut text-center py-20 text-lg font-medium">Sin resultados para “${q}”</div>`}
-        </div>
-      </main>
+    <main class="main">
+      <section class="catalogo">
+        <div class="tabs" id="tabs"></div>
+        <div class="grid" id="grid"></div>
+      </section>
 
-      <!-- TICKET 30% -->
-      <aside class="bgs bdl flex flex-col" style=${{width:'30%',minHeight:0}}>
-        <div class="p-4 bdb">
-          <div class="flex items-center justify-between mb-2">
-            <div class="text-lg font-extrabold">Ticket de venta</div>
-            <div class="mut text-sm font-semibold">${count} ítem${count===1?'':'s'}</div>
+      <aside class="ticket">
+        <div class="ticket-top">
+          <div class="fila">
+            <b style="font-size:18px">Ticket de venta</b>
+            <span class="sub" id="nItems">0 ítems</span>
           </div>
-          <div class="flex gap-2">
-            <input value=${doc} inputMode="numeric" maxLength=${11} onChange=${e=>{setDoc(e.target.value.replace(/\D/g,''));setCli(null);}}
-              placeholder="DNI / RUC (opcional)" class="bgs2 bd flex-1 rounded-xl px-4 text-base font-semibold outline-none" style=${{height:48,color:'var(--ink)',minWidth:0}}/>
-            <button onClick=${buscar} class="brand rounded-xl font-bold px-4" style=${{height:48}}>🔍 Buscar</button>
+          <div class="doc-row">
+            <input id="doc" inputmode="numeric" placeholder="DNI / RUC (opcional)" disabled>
+            <button class="btn-brand" type="button" disabled>Buscar</button>
           </div>
-          ${cli && html`<div class="mt-2 text-sm font-semibold rounded-lg px-3 py-2" style=${cli.err?{background:'var(--badbg)',color:'var(--bad)'}:{background:'var(--okbg)',color:'var(--ok)'}}>
-            ${cli.err || ('✓ '+cli.n+' · '+cli.t)}</div>`}
         </div>
 
-        <div class="scroll flex-1 px-4 py-2" style=${{minHeight:0}}>
-          ${!items.length && html`<div class="mut text-center py-12 font-medium">Toque un producto para agregarlo</div>`}
-          ${items.map(i=>html`
-            <div key=${i.id} class="bdb py-3 flex items-center gap-3">
-              <div class="flex-1" style=${{minWidth:0}}>
-                <div class="font-bold text-sm leading-tight">${i.n}</div>
-                <div class="mut text-xs font-medium">${fmt(i.p)} c/u</div>
-                <div class="flex items-center gap-1 mt-2">
-                  <button onClick=${()=>dec(i.id)} class="bgs2 bd rounded-lg text-xl font-extrabold" style=${{width:44,height:44}}>−</button>
-                  <div class="text-center text-lg font-extrabold" style=${{width:36}}>${i.qty}</div>
-                  <button onClick=${()=>add(i.id)} class="brand rounded-lg text-xl font-extrabold" style=${{width:44,height:44}}>+</button>
-                </div>
-              </div>
-              <div class="flex flex-col items-end justify-between self-stretch">
-                <div class="font-extrabold text-base">${fmt(i.p*i.qty)}</div>
-                <button onClick=${()=>del(i.id)} class="rounded-lg text-sm font-bold" style=${{width:44,height:44,background:'var(--badbg)',color:'var(--bad)'}} aria-label="Eliminar">🗑</button>
-              </div>
-            </div>`)}
-        </div>
+        <div class="items" id="items"></div>
 
-        <div class="p-4 bdl-0" style=${{borderTop:'1px solid var(--line)'}}>
-          <div class="grid grid-cols-4 gap-2 mb-3">
-            ${PAYS.map(m=>html`
-              <button key=${m.k} onClick=${()=>setPay(m.k)} class=${'rounded-xl flex flex-col items-center justify-center gap-1 text-sm font-bold '+(pay===m.k?'sel':'nosel')} style=${{height:72}}>
-                <span class="text-2xl">${m.i}</span>${m.k}
-              </button>`)}
+        <div class="pago">
+          <div class="pagos" id="pagos"></div>
+          <div class="sums">
+            <div class="fila sub"><span>Subtotal</span><span id="sub"></span></div>
+            <div class="fila sub"><span>IGV (18%)</span><span id="igv"></span></div>
+            <div class="total"><span style="font-size:18px;font-weight:800">TOTAL</span><b id="total"></b></div>
           </div>
-          <div class="text-sm font-semibold flex flex-col gap-1">
-            <div class="flex justify-between mut"><span>Subtotal</span><span>${fmt(sub)}</span></div>
-            <div class="flex justify-between mut"><span>IGV (18%)</span><span>${fmt(igv)}</span></div>
-            <div class="flex justify-between items-baseline pt-2 mt-1" style=${{borderTop:'1px dashed var(--line)'}}>
-              <span class="text-lg font-extrabold">TOTAL</span>
-              <span class="font-extrabold" style=${{fontSize:38,lineHeight:1}}>${fmt(total)}</span>
-            </div>
-          </div>
-          <button onClick=${confirmar} disabled=${!items.length} class="w-full rounded-2xl text-white font-extrabold mt-3 text-xl tracking-wide"
-            style=${{height:68,background:items.length?'#15803D':'#8A93A6',boxShadow:items.length?'0 6px 16px rgba(21,128,61,.35)':'none'}}>
-            CONFIRMAR VENTA (${fmt(total)})
-          </button>
+          <button class="confirmar" id="btnConfirmar" type="button" disabled></button>
         </div>
       </aside>
-    </div>
-    ${toast && html`<div class="fixed left-1/2 font-bold text-white rounded-full px-6 py-3" style=${{bottom:32,transform:'translateX(-50%)',background:'#15803D',boxShadow:'0 8px 24px rgba(0,0,0,.3)'}}>✓ ${toast}</div>`}
-  </div>`;
-}
-ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
-</script>
+    </main>
+  </div>
+
+  <script src="./pos.js"></script>
 </body>
 </html>
